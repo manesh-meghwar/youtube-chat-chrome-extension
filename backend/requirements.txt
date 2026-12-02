@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+youtube-transcript-api
+langchain
+langchain-community
+langchain-groq
+langchain-huggingface
+faiss-cpu
+python-dotenv
+pydantic

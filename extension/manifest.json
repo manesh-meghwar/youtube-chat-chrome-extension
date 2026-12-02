@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube Chat AI",
+  "version": "1.0",
+  "description": "Chat with any YouTube video using Groq.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": "icon.png"
+  },
+  "permissions": ["activeTab", "scripting"],
+  "host_permissions": ["http://localhost:8000/*"]
+}

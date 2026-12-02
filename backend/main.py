@@ -33,16 +33,37 @@ class ChatRequest(BaseModel):
 async def process_video(req: VideoRequest):
     global vector_store
     try:
-        transcript_list = YouTubeTranscriptApi.get_transcript(req.video_id, languages=["en", "hi"])
-        transcript = " ".join(chunk["text"] for chunk in transcript_list)
+        print(f"\n--- Starting processing for Video ID: {req.video_id} ---")
+
+        # 1. Create an instance of the API
+        ytt_api = YouTubeTranscriptApi()
+
+        # 2. Use the new .fetch() method
+        fetched_transcript = ytt_api.fetch(
+            req.video_id, 
+            languages=["en", "hi", "ur"]
+        )
+
+        # 3. Convert the new object format to text
+        transcript = " ".join(snippet.text for snippet in fetched_transcript)
+        print(f"✅ Transcript fetched! Characters: {len(transcript)}")
         
+        # 2. Split Text
+        print("Splitting text into chunks...")
         splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
         chunks = splitter.create_documents([transcript])
         
+        # 3. Embed and Store
+        print("Embedding chunks (this takes a few seconds)...")
         embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
         vector_store = FAISS.from_documents(chunks, embeddings)
+        
+        print("🎉 Video successfully loaded and saved to memory!")
         return {"message": "Video loaded successfully!"}
+        
     except Exception as e:
+        # This prints the exact error in your terminal so we can debug
+        print(f"❌ ERROR IN BACKEND: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/chat")
@@ -52,7 +73,7 @@ async def chat(req: ChatRequest):
         raise HTTPException(status_code=400, detail="No video loaded.")
         
     retriever = vector_store.as_retriever(search_kwargs={"k": 4})
-    llm = ChatGroq(model="llama3-8b-8192", temperature=0.2)
+    llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0.2)
     
     prompt = PromptTemplate(
         template="Answer ONLY from the context: {context}\nQuestion: {question}",
@@ -69,3 +90,7 @@ async def chat(req: ChatRequest):
     
     response = chain.invoke(req.question)
     return {"answer": response}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000)
